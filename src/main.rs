@@ -1,11 +1,29 @@
 //! filext
 //!
 //! ディレクトリ内のファイルを拡張子ごとに集計するCLIツール。
+
+mod gencomp;
+
+use clap::Parser;
 use std::collections::HashMap;
-use std::env;
 use std::fs;
 use std::io;
+use std::path::Path;
 
+/// コマンドライン引数
+#[derive(Parser)]
+#[command(name = "filext")]
+#[command(version)]
+#[command(about = "ディレクトリ内のファイルを拡張子ごとに集計するCLIツール")]
+pub(crate) struct Args {
+    /// 集計対象のディレクトリ
+    #[arg(default_value = ".")]
+    path: String,
+
+    /// 補完ファイルを生成する
+    #[arg(long, default_value_t = false)]
+    completions: bool,
+}
 
 /// 指定されたディレクトリ内のファイルを拡張子ごとに集計する。
 ///
@@ -43,51 +61,17 @@ fn print_counts(counts: &HashMap<String, (usize, u64)>) {
     }
 }
 
-/// ヘルプメッセージを標準出力に表示する。
-fn print_help() {
-    println!("filext");
-    println!();
-    println!("Usage:");
-    println!("  filext [PATH]");
-    println!();
-    println!("Arguments:");
-    println!("  PATH    集計対象のディレクトリ（省略時はカレントディレクトリ）");
-    println!();
-    println!("Options:");
-    println!("  -h, --help       ヘルプを表示する");
-    println!("  -V, --version    バージョン情報を表示する");
-}
-
-/// バージョン情報を標準出力に表示する。
-fn print_version() {
-    println!("filext {}", env!("CARGO_PKG_VERSION"));
-}
-
 /// コマンドライン引数を解析し、集計処理を実行する。
 fn main() {
-    let args: Vec<String> = env::args().collect();
+    let args = Args::parse();
 
-    if args.len() > 1 {
-        match args[1].as_str() {
-            "-h" | "--help" => {
-                print_help();
-                return;
-            }
-            "-V" | "--version" => {
-                print_version();
-                return;
-            }
-            _ => {}
-        }
+    if args.completions {
+        gencomp::generate(Path::new("completions"));
+        println!("Completion files generated in completions/");
+        return;
     }
 
-    let target_dir = if args.len() > 1 {
-        &args[1]
-    } else {
-        "."
-    };
-
-    match count_extensions(target_dir) {
+    match count_extensions(&args.path) {
         Ok(counts) => print_counts(&counts),
         Err(e) => eprintln!("Error: {}", e),
     }
@@ -100,14 +84,12 @@ mod tests {
     #[test]
     fn test_count_extensions() {
         let result = count_extensions(".");
-
         assert!(result.is_ok());
     }
 
     #[test]
     fn test_invalid_directory() {
         let result = count_extensions("this_directory_does_not_exist");
-
         assert!(result.is_err());
     }
 }
