@@ -11,3 +11,14 @@ container-local:
         -t filext:{{app_version}} \
         -f Containerfile \
         .
+
+container:
+    docker buildx build --push \
+        --platform linux/amd64,linux/arm64 \
+        --build-arg GIT_REVISION={{git_revision}} \
+        --build-arg BUILD_DATE={{build_date}} \
+        --build-arg VERSION={{app_version}} \
+        -t ghcr.io/makiura-hakuto/filext:latest \
+        -t ghcr.io/makiura-hakuto/filext:{{app_version}} \
+        -f Containerfile \
+        .
